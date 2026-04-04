@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace TechWeek2026
+{
+    // Classe base do sistema
+    // Foi criada para evitar repetição de atributos comuns
+    public class Pessoa
+    {
+        private string nome;
+        private string email;
+
+        public string Nome
+        {
+            get { return nome; }
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    throw new Exception("O nome não pode ficar vazio.");
+                nome = value;
+            }
+        }
+
+        public string Email
+        {
+            get { return email; }
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value) || !value.Contains("@"))
+                    throw new Exception("E-mail inválido.");
+                email = value;
+            }
+        }
+
+        public Pessoa(string nome, string email)
+        {
+            Nome = nome;
+            Email = email;
+        }
+    }
+
+    // Classe do participante
+    // Representa quem preenche o formulário de inscrição no site
+    public class Participante : Pessoa
+    {
+        public string Instituicao { get; set; }
+
+        public Participante(string nome, string email, string instituicao)
+            : base(nome, email)
+        {
+            Instituicao = instituicao;
+        }
+
+        public override string ToString()
+        {
+            return $"Nome: {Nome} | Email: {Email} | Instituição: {Instituicao}";
+        }
+    }
+
+    // Classe do administrador do sistema
+    public class UsuarioAdministrador : Pessoa
+    {
+        public string Login { get; set; }
+
+        public UsuarioAdministrador(string nome, string email, string login)
+            : base(nome, email)
+        {
+            Login = login;
+        }
+    }
+
+    // Classe que representa cada item da programação exibida no site
+    public class Atividade
+    {
+        public string Titulo { get; set; }
+        public string Horario { get; set; }
+        public string Tipo { get; set; }
+        public string Descricao { get; set; }
+
+        public Atividade(string titulo, string horario, string tipo, string descricao)
+        {
+            Titulo = titulo;
+            Horario = horario;
+            Tipo = tipo;
+            Descricao = descricao;
+        }
+
+        public override string ToString()
+        {
+            return $"{Horario} - {Titulo} ({Tipo})";
+        }
+    }
+
+    // Classe principal do evento
+    // Reúne as informações que aparecem na página principal
+    public class Evento
+    {
+        public string Nome { get; set; }
+        public string Descricao { get; set; }
+        public DateTime Data { get; set; }
+        public string Local { get; set; }
+        public List<Atividade> Programacao { get; set; }
+
+        public Evento(string nome, string descricao, DateTime data, string local)
+        {
+            Nome = nome;
+            Descricao = descricao;
+            Data = data;
+            Local = local;
+            Programacao = new List<Atividade>();
+        }
+
+        public void AdicionarAtividade(Atividade atividade)
+        {
+            Programacao.Add(atividade);
+        }
+
+        public void ExibirEvento()
+        {
+            Console.WriteLine("===== DADOS DO EVENTO =====");
+            Console.WriteLine($"Evento: {Nome}");
+            Console.WriteLine($"Descrição: {Descricao}");
+            Console.WriteLine($"Data: {Data:dd/MM/yyyy}");
+            Console.WriteLine($"Local: {Local}");
+            Console.WriteLine();
+        }
+    }
+
+    // Classe responsável pela inscrição do participante
+    public class Inscricao
+    {
+        public Participante Participante { get; set; }
+        public Evento Evento { get; set; }
+        public DateTime DataInscricao { get; set; }
+        public string Status { get; set; }
+
+        public Inscricao(Participante participante, Evento evento)
+        {
+            Participante = participante;
+            Evento = evento;
+            DataInscricao = DateTime.Now;
+            Status = "Confirmada";
+        }
+
+        public override string ToString()
+        {
+            return $"{Participante.Nome} | {Participante.Email} | {Evento.Nome} | {Status} | {DataInscricao}";
+        }
+    }
+
+    // Classe do certificado
+    public class Certificado
+    {
+        public Participante Participante { get; set; }
+        public Evento Evento { get; set; }
+        public int CargaHoraria { get; set; }
+
+        public Certificado(Participante participante, Evento evento, int cargaHoraria)
+        {
+            Participante = participante;
+            Evento = evento;
+            CargaHoraria = cargaHoraria;
+        }
+
+        public void Emitir()
+        {
+            Console.WriteLine("===== CERTIFICADO =====");
+            Console.WriteLine($"Certificamos que {Participante.Nome} participou do evento {Evento.Nome},");
+            Console.WriteLine($"realizado em {Evento.Data:dd/MM/yyyy}, com carga horária de {CargaHoraria} horas.");
+            Console.WriteLine();
+        }
+    }
+
+    // Classe de apoio para salvar dados em arquivo
+    // Isso ajuda a atender a parte de persistência pedida no PDF
+    public class ArquivoService
+    {
+        private string caminhoArquivo = "inscricoes.txt";
+
+        public void SalvarInscricao(Inscricao inscricao)
+        {
+            try
+            {
+                using (StreamWriter sw = new StreamWriter(caminhoArquivo, true))
+                {
+                    sw.WriteLine(inscricao.ToString());
+                }
+            }
+            catch (IOException ex)
+            {
+                throw new Exception("Erro ao salvar a inscrição no arquivo: " + ex.Message);
+            }
+        }
+
+        public void LerInscricoes()
+        {
+            try
+            {
+                if (File.Exists(caminhoArquivo))
+                {
+                    Console.WriteLine("===== INSCRIÇÕES SALVAS =====");
+                    string[] linhas = File.ReadAllLines(caminhoArquivo);
+
+                    foreach (string linha in linhas)
+                    {
+                        Console.WriteLine(linha);
+                    }
+
+                    Console.WriteLine();
+                }
+                else
+                {
+                    Console.WriteLine("Nenhuma inscrição foi salva ainda.");
+                    Console.WriteLine();
+                }
+            }
+            catch (IOException ex)
+            {
+                throw new Exception("Erro ao ler o arquivo de inscrições: " + ex.Message);
+            }
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Criando o evento com base no conteúdo do HTML
+                Evento techWeek = new Evento(
+                    "TechWeek 2026",
+                    "Evento acadêmico voltado para estudantes de TI, com foco em inovação, programação e inclusão digital.",
+                    new DateTime(2026, 5, 20),
+                    "UNIP"
+                );
+
+                // Adicionando as atividades que aparecem na programação do site
+                techWeek.AdicionarAtividade(new Atividade(
+                    "Abertura",
+                    "09:00",
+                    "Cerimônia",
+                    "Abertura oficial do evento com apresentação da proposta."
+                ));
+
+                techWeek.AdicionarAtividade(new Atividade(
+                    "Palestra Web",
+                    "10:00",
+                    "Palestra",
+                    "Palestra sobre desenvolvimento web responsivo."
+                ));
+
+                techWeek.AdicionarAtividade(new Atividade(
+                    "Workshop C#",
+                    "14:00",
+                    "Workshop",
+                    "Atividade prática de introdução ao C#."
+                ));
+
+                // Exibindo os dados principais do evento
+                techWeek.ExibirEvento();
+
+                Console.WriteLine("===== PROGRAMAÇÃO =====");
+                foreach (Atividade atividade in techWeek.Programacao)
+                {
+                    Console.WriteLine(atividade);
+                }
+                Console.WriteLine();
+
+                // Simulando os dados vindos do formulário HTML
+                Participante participante1 = new Participante(
+                    "Andrews Pedrini",
+                    "andrews@email.com",
+                    "UNIP"
+                );
+
+                // Criando a inscrição
+                Inscricao inscricao1 = new Inscricao(participante1, techWeek);
+
+                Console.WriteLine("===== NOVA INSCRIÇÃO =====");
+                Console.WriteLine(inscricao1);
+                Console.WriteLine();
+
+                // Salvando em arquivo
+                ArquivoService arquivoService = new ArquivoService();
+                arquivoService.SalvarInscricao(inscricao1);
+
+                // Mostrando o certificado
+                Certificado certificado1 = new Certificado(participante1, techWeek, 8);
+                certificado1.Emitir();
+
+                // Exemplo de uso de LINQ, como o manual pede
+                Console.WriteLine("===== FILTRO DE ATIVIDADES COM LINQ =====");
+                var atividadesFiltradas = techWeek.Programacao
+                    .Where(a => a.Tipo == "Palestra" || a.Tipo == "Workshop")
+                    .OrderBy(a => a.Horario)
+                    .ToList();
+
+                foreach (var atividade in atividadesFiltradas)
+                {
+                    Console.WriteLine($"{atividade.Horario} - {atividade.Titulo} - {atividade.Tipo}");
+                }
+
+                Console.WriteLine();
+
+                // Lendo as inscrições que já foram salvas
+                arquivoService.LerInscricoes();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("O sistema apresentou um erro: " + ex.Message);
+            }
+        }
+    }
+}
